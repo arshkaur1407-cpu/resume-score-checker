@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resume Score Checker</title>
+<style>
+  :root{
+    --paper:#FAF7F0;
+    --paper-line:#E4DDCC;
+    --ink:#231F1A;
+    --muted:#7A7266;
+    --crimson:#B3241C;
+    --crimson-dark:#7C1913;
+    --good:#3D6B3A;
+    --mono: ui-monospace, 'SFMono-Regular', 'Courier New', monospace;
+    --serif: Georgia, 'Times New Roman', serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:#EDE7D8;
+    color:var(--ink);
+    font-family:var(--sans);
+    padding:40px 16px 80px;
+  }
+  .page{
+    max-width:820px;
+    margin:0 auto;
+  }
+  header.top{
+    text-align:center;
+    margin-bottom:28px;
+  }
+  header.top .eyebrow{
+    font-family:var(--mono);
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    font-size:11px;
+    color:var(--crimson);
+    margin-bottom:10px;
+  }
+  header.top h1{
+    font-family:var(--serif);
+    font-size:38px;
+    margin:0 0 8px;
+    font-weight:700;
+  }
+  header.top p{
+    color:var(--muted);
+    margin:0;
+    font-size:15px;
+  }
+
+  .sheet{
+    background:var(--paper);
+    border:1px solid var(--paper-line);
+    box-shadow:0 1px 0 rgba(0,0,0,.03), 0 20px 40px -28px rgba(35,31,26,.35);
+    position:relative;
+    padding:36px 40px;
+  }
+  .sheet::before{
+    content:"";
+    position:absolute;
+    left:64px; top:0; bottom:0;
+    width:1px;
+    background:rgba(179,36,28,.18);
+  }
+  textarea{
+    width:100%;
+    min-height:260px;
+    resize:vertical;
+    border:none;
+    outline:none;
+    background:transparent;
+    font-family:var(--mono);
+    font-size:13.5px;
+    line-height:1.7;
+    color:var(--ink);
+    padding-left:28px;
+  }
+  textarea::placeholder{color:#B8AF9E;}
+
+  .actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+    margin-top:18px;
+  }
+  button{
+    font-family:var(--sans);
+    font-size:14px;
+    font-weight:600;
+    padding:11px 22px;
+    border-radius:3px;
+    border:1px solid var(--crimson);
+    cursor:pointer;
+    transition:transform .12s ease, background .12s ease;
+  }
+  #checkBtn{
+    background:var(--crimson);
+    color:#fff;
+  }
+  #checkBtn:hover{background:var(--crimson-dark);}
+  #checkBtn:active{transform:scale(.98);}
+  #sampleBtn{
+    background:transparent;
+    color:var(--crimson);
+  }
+
+  .results{
+    margin-top:32px;
+    display:none;
+  }
+  .results.show{display:block;}
+
+  .stamp-row{
+    display:flex;
+    align-items:center;
+    gap:24px;
+    margin-bottom:28px;
+  }
+  .stamp{
+    width:110px;
+    height:110px;
+    border-radius:50%;
+    border:3px solid var(--crimson);
+    color:var(--crimson);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    transform:rotate(-8deg);
+    font-family:var(--mono);
+    flex-shrink:0;
+    position:relative;
+  }
+  .stamp .num{
+    font-size:30px;
+    font-weight:700;
+    line-height:1;
+  }
+  .stamp .den{
+    font-size:11px;
+    letter-spacing:.08em;
+    margin-top:2px;
+  }
+  .stamp.good{border-color:var(--good); color:var(--good);}
+
+  .verdict h2{
+    font-family:var(--serif);
+    margin:0 0 4px;
+    font-size:22px;
+  }
+  .verdict p{
+    margin:0;
+    color:var(--muted);
+    font-size:14px;
+  }
+
+  .notes{
+    border-top:1px dashed var(--paper-line);
+    padding-top:20px;
+    display:grid;
+    gap:12px;
+  }
+  .note{
+    display:grid;
+    grid-template-columns:22px 1fr;
+    gap:10px;
+    font-size:14px;
+    line-height:1.55;
+    padding-left:28px;
+  }
+  .note .mark{
+    font-family:var(--serif);
+    font-weight:700;
+    font-size:16px;
+    padding-top:1px;
+  }
+  .note.pass .mark{color:var(--good);}
+  .note.fail .mark{color:var(--crimson);}
+  .note .txt strong{display:block; margin-bottom:2px;}
+  .note .txt span{color:var(--muted);}
+
+  footer{
+    text-align:center;
+    margin-top:28px;
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--muted);
+    letter-spacing:.05em;
+  }
+
+  @media (max-width:600px){
+    .sheet{padding:24px 20px;}
+    .sheet::before{left:20px;}
+    textarea{padding-left:4px;}
+    .note{padding-left:4px;}
+    header.top h1{font-size:28px;}
+    .stamp-row{flex-direction:column; align-items:flex-start;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <div class="eyebrow">Margin Notes · Resume Review</div>
+    <h1>Resume Score Checker</h1>
+    <p>Paste your resume text below. Get a score out of 100 and line-by-line notes, like a red pen in the margin.</p>
+  </header>
+
+  <div class="sheet">
+    <textarea id="resumeInput" placeholder="Paste your resume text here...
+
+e.g.
+
+Jane Doe
+jane.doe@email.com | +91 98765 43210 | linkedin.com/in/janedoe
+
+Summary
+Computer Science student with experience building web applications...
+
+Skills
+Python, JavaScript, React, SQL
+
+Projects
+Resume Score Checker — built a tool to evaluate resumes against common ATS rules...
+
+Education
+B.Tech Computer Science, 2023–2027"></textarea>
+
+    <div class="actions">
+      <button id="sampleBtn" type="button">Load sample</button>
+      <button id="checkBtn" type="button">Check my resume</button>
+    </div>
+
+    <div class="results" id="results">
+      <div class="stamp-row">
+        <div class="stamp" id="stamp">
+          <div class="num" id="scoreNum">0</div>
+          <div class="den">/ 100</div>
+        </div>
+        <div class="verdict">
+          <h2 id="verdictTitle">—</h2>
+          <p id="verdictSub">Run a check to see your results.</p>
+        </div>
+      </div>
+      <div class="notes" id="notes"></div>
+    </div>
+  </div>
+
+  <footer>BUILT FOR A CLEANER FIRST DRAFT</footer>
+</div>
+
+<script>
+const sample = `Jane Doe
+jane.doe@email.com | +91 98765 43210 | linkedin.com/in/janedoe | github.com/janedoe
+
+Summary
+Computer Science undergraduate with hands-on experience building and deploying small web applications. Comfortable across the stack and quick to pick up new tools.
+
+Skills
+Python, JavaScript, React, SQL, Git, REST APIs
+
+Projects
+Resume Score Checker - Built a browser-based tool that scores resumes against common recruiter checks and highlights missing sections. Achieved instant client-side feedback with zero backend dependency.
+Split Bill Calculator - Developed a group expense splitter that simplifies who-owes-whom using a debt-minimization algorithm.
+
+Experience
+Frontend Intern, Acme Softworks (Summer 2025)
+Implemented three new dashboard components in React, reducing page load time by 20 percent. Collaborated with a team of four engineers using Git and Agile sprints.
+
+Education
+B.Tech Computer Science and Engineering, Lovely Professional University, 2023-2027`;
+
+document.getElementById('sampleBtn').addEventListener('click', () => {
+  document.getElementById('resumeInput').value = sample;
+});
+
+const CHECKS = [
+  {
+    id: 'contact',
+    label: 'Contact info',
+    test: (t) => /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(t) && /\+?\d[\d\s-]{7,}/.test(t),
+    pass: 'Email and phone number found near the top.',
+    fail: 'No clear email and phone number. Recruiters skip resumes they can\'t contact you from.'
+  },
+  {
+    id: 'links',
+    label: 'Professional links',
+    test: (t) => /(linkedin\.com|github\.com)/i.test(t),
+    pass: 'LinkedIn or GitHub link present.',
+    fail: 'No LinkedIn or GitHub link. For a CV built around GitHub projects, this link is essential.'
+  },
+  {
+    id: 'sections',
+    label: 'Key sections',
+    test: (t) => {
+      const req = ['education', 'skill', 'project'];
+      const low = t.toLowerCase();
+      return req.every(r => low.includes(r));
+    },
+    pass: 'Education, Skills, and Projects sections all present.',
+    fail: 'Missing one of Education, Skills, or Projects. These three anchor a student CV.'
+  },
+  {
+    id: 'length',
+    label: 'Length',
+    test: (t) => {
+      const words = t.trim().split(/\s+/).filter(Boolean).length;
+      return words >= 120 && words <= 700;
+    },
+    pass: 'Length is in a healthy range, not too thin, not overloaded.',
+    fail: 'Length looks off. Under 120 words reads empty; over 700 tends to lose the reader. Aim for one focused page.'
+  },
+  {
+    id: 'actionverbs',
+    label: 'Action verbs',
+    test: (t) => /\b(built|developed|designed|led|implemented|created|improved|optimi[sz]ed|launched|automated|reduced|increased|analy[sz]ed)\b/i.test(t),
+    pass: 'Uses strong action verbs (built, developed, led, etc.).',
+    fail: 'Few or no action verbs found. Start bullet points with what you did: built, developed, led, reduced.'
+  },
+  {
+    id: 'numbers',
+    label: 'Quantified impact',
+    test: (t) => /\d+(\.\d+)?\s*(%|percent|x\b|hours|days|weeks|users|students)/i.test(t),
+    pass: 'At least one quantified result found (a %, count, or metric).',
+    fail: 'No numbers tied to results. Even one metric ("reduced load time by 20%") makes a bullet far more convincing.'
+  },
+  {
+    id: 'filler',
+    label: 'Filler language',
+    test: (t) => !/(hard[- ]?working|team player|responsible for|detail[- ]?oriented|go[- ]?getter)/i.test(t),
+    pass: 'No generic filler phrases detected.',
+    fail: 'Found generic filler like "hard-working" or "team player." Replace with a specific, provable example instead.'
+  }
+];
+
+document.getElementById('checkBtn').addEventListener('click', () => {
+  const text = document.getElementById('resumeInput').value.trim();
+  const results = document.getElementById('results');
+  const notesEl = document.getElementById('notes');
+  const stampEl = document.getElementById('stamp');
+  const scoreNumEl = document.getElementById('scoreNum');
+  const verdictTitle = document.getElementById('verdictTitle');
+  const verdictSub = document.getElementById('verdictSub');
+
+  if (!text) {
+    notesEl.innerHTML = '<div class="note fail"><span class="mark">×</span><div class="txt"><strong>Nothing to check.</strong><span>Paste your resume text first, or click "Load sample."</span></div></div>';
+    results.classList.add('show');
+    scoreNumEl.textContent = '0';
+    stampEl.classList.remove('good');
+    verdictTitle.textContent = 'No text yet';
+    verdictSub.textContent = '';
+    return;
+  }
+
+  let passed = 0;
+  notesEl.innerHTML = '';
+  CHECKS.forEach(check => {
+    const ok = check.test(text);
+    if (ok) passed++;
+    const div = document.createElement('div');
+    div.className = 'note ' + (ok ? 'pass' : 'fail');
+    div.innerHTML = `<span class="mark">${ok ? '✓' : '×'}</span>
+      <div class="txt"><strong>${check.label}</strong><span>${ok ? check.pass : check.fail}</span></div>`;
+    notesEl.appendChild(div);
+  });
+
+  const score = Math.round((passed / CHECKS.length) * 100);
+  scoreNumEl.textContent = score;
+  stampEl.classList.toggle('good', score >= 70);
+
+  if (score >= 85) {
+    verdictTitle.textContent = 'Strong draft';
+    verdictSub.textContent = 'Minor polish left. This reads like a resume that gets opened.';
+  } else if (score >= 60) {
+    verdictTitle.textContent = 'Solid start';
+    verdictSub.textContent = 'The bones are there. Fix the items marked below.';
+  } else {
+    verdictTitle.textContent = 'Needs work';
+    verdictSub.textContent = 'A few structural gaps below are worth fixing before you send this out.';
+  }
+
+  results.classList.add('show');
+  results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+</script>
+</body>
+</html>
